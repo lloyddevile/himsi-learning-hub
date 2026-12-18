@@ -12,15 +12,21 @@ const { createClient } = require('@supabase/supabase-js');
 const app = express();
 const projectRoot = path.join(__dirname, '..');
 const port = Number(process.env.PORT || 3000);
-const jwtSecret = process.env.JWT_SECRET || 'development-change-this-secret';
+const jwtSecret = process.env.JWT_SECRET?.trim();
+if (!jwtSecret || jwtSecret.length < 32) {
+  throw new Error('JWT_SECRET harus diatur dengan nilai acak minimal 32 karakter');
+}
 const connectionString = process.env.DATABASE_URL;
 const isVercel = process.env.VERCEL === '1';
+const corsAllowedOrigins = new Set(
+  (process.env.CORS_ALLOWED_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean)
+);
 const pool = new Pool({
   connectionString,
   max: isVercel ? 1 : 10,
   idleTimeoutMillis: isVercel ? 5000 : 10000,
   connectionTimeoutMillis: 10000,
-  ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false }
+  ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: true }
 });
 const query = (text, params = []) => pool.query(text, params);
 const upload = multer({
@@ -35,7 +41,11 @@ const supabase = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_K
   : null;
 
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors());
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || corsAllowedOrigins.has(origin));
+  }
+}));
 app.use(express.json({ limit: '10mb' }));
 
 async function initializeDatabase() {
@@ -94,9 +104,17 @@ async function initializeDatabase() {
       }
     }
   }
-  const admin = await query('SELECT id FROM users WHERE username=$1', ['admin']);
-  if (!admin.rows.length) {
-    await query('INSERT INTO users(username,password_hash,role,active) VALUES($1,$2,$3,$4)', ['admin', await bcrypt.hash(process.env.ADMIN_PASSWORD || 'himsi123', 12), 'super_admin', true]);
+  const userCount = await query('SELECT COUNT(*)::int AS count FROM users');
+  if (userCount.rows[0].count === 0) {
+    const username = (process.env.ADMIN_USERNAME || 'admin').trim();
+    const password = process.env.ADMIN_PASSWORD || '';
+    if (!username || password.length < 12) {
+      throw new Error('ADMIN_USERNAME harus diisi dan ADMIN_PASSWORD minimal 12 karakter untuk membuat admin pertama');
+    }
+    await query(
+      'INSERT INTO users(username,password_hash,role,active) VALUES($1,$2,$3,$4) ON CONFLICT (username) DO NOTHING',
+      [username, await bcrypt.hash(password, 12), 'super_admin', true]
+    );
   }
 }
 
@@ -161,10 +179,25 @@ app.post('/api/auth/login', async (req, res, next) => {
     res.json({ token, user: { id: user.id, username: user.username, role: user.role } });
   } catch (error) { next(error); }
 });
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const token = (req.headers.authorization || '').startsWith('Bearer ') ? req.headers.authorization.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Token diperlukan' });
-  try { req.user = jwt.verify(token, jwtSecret); next(); } catch { res.status(401).json({ error: 'Token tidak valid atau kedaluwarsa' }); }
+  let claims;
+  try {
+    claims = jwt.verify(token, jwtSecret);
+  } catch {
+    return res.status(401).json({ error: 'Token tidak valid atau kedaluwarsa' });
+  }
+  const result = await query(
+    'SELECT id,username,role,active FROM users WHERE id=$1',
+    [claims.sub]
+  );
+  const user = result.rows[0];
+  if (!user || user.active === false) {
+    return res.status(401).json({ error: 'Akun tidak aktif atau tidak ditemukan' });
+  }
+  req.user = { sub: user.id, username: user.username, role: user.role };
+  next();
 }
 
 function requireSuperAdmin(req, res, next) {
@@ -803,7 +836,7 @@ app.post('/api/admin/import', requireAuth, async (req, res, next) => {
   }
 });
 
-app.get('/api/search', async (req, res, next) => {
+app.get('/api/search', requireAuth, async (req, res, next) => {
   try {
     const search = String(req.query.q || '').trim();
     if (!search) return res.json({ menus: [], cards: [], schedules: [], media: [] });

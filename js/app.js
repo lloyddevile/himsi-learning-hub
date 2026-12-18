@@ -99,11 +99,27 @@
             }
         ];
 
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            })[char]);
+        }
+
+        function safeExternalUrl(value) {
+            try {
+                const url = new URL(String(value));
+                return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+            } catch {
+                return '';
+            }
+        }
+
         async function loadHexagramsFromApi() {
             try {
                 const response = await fetch(window.himsiApiUrl('/api/menus'));
                 if (!response.ok) return;
                 const menus = await response.json();
+                if (!Array.isArray(menus) || menus.length === 0) return;
                 HEXAGRAMS = menus.map(menu => ({
                     number: menu.number,
                     name: menu.name,
@@ -353,22 +369,26 @@
 
                         <!-- Wadah Tumpukan 3 Card Foto Besar -->
                         <div id="doc-stack-wrapper" class="relative w-full aspect-[16/11] select-none">
-                            ${hex.mediaItems.slice(0, 3).map((item, idx) => `
-                                <div class="doc-stack-card flex flex-col" data-depth="${idx}" data-index="${idx}">
+                            ${hex.mediaItems.slice(0, 3).map((item, idx) => {
+                                const src = safeExternalUrl(item.src);
+                                const caption = item.caption || 'Dokumentasi HIMSI';
+                                return `
+                                    <div class="doc-stack-card flex flex-col" data-depth="${idx}" data-index="${idx}">
                                     <div class="w-full flex-1 overflow-hidden bg-[var(--bg-secondary)]">
-                                        <img src="${item.src}" alt="${item.caption || 'Dokumentasi HIMSI'}"
+                                            ${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(caption)}"
                                              onerror="this.src='https://placehold.co/900x560/004b82/f4f7fa?text=Foto+Dokumentasi'"
-                                             class="w-full h-full object-cover pointer-events-none">
+                                                 class="w-full h-full object-cover pointer-events-none">` : ''}
                                     </div>
                                     <div class="px-3.5 py-2.5 bg-[var(--bg-primary)] border-t border-[var(--border-color)] flex items-center justify-between gap-2 text-left">
                                         <div class="min-w-0">
-                                            <p class="text-xs font-normal text-[var(--text-primary)] truncate">${item.caption || ''}</p>
-                                            <span class="text-[10px] font-light text-[var(--text-secondary)]">${item.date || ''}</span>
+                                                <p class="text-xs font-normal text-[var(--text-primary)] truncate">${escapeHtml(item.caption || '')}</p>
+                                                <span class="text-[10px] font-light text-[var(--text-secondary)]">${escapeHtml(item.date || '')}</span>
                                         </div>
                                         <span class="text-[10px] tracking-wider text-[var(--text-secondary)] shrink-0">0${idx + 1} / 03</span>
                                     </div>
                                 </div>
-                            `).join('')}
+                                `;
+                            }).join('')}
                         </div>
 
                         <!-- Tombol Navigasi Luar Kanan -->
@@ -427,24 +447,24 @@
                     hexCardsGrid.innerHTML = hex.cards.map(card => `
                         <div class="learning-card-item aspect-square rounded-xl p-3.5 flex flex-col justify-between text-center">
                             <div class="w-full pt-0.5">
-                                <span class="block text-xs sm:text-[13px] font-semibold tracking-wide text-[var(--text-primary)]">${card.day}</span>
+                                <span class="block text-xs sm:text-[13px] font-semibold tracking-wide text-[var(--text-primary)]">${escapeHtml(card.day)}</span>
                                 <div class="w-full h-[1px] bg-[var(--border-color)] mt-2"></div>
                             </div>
                             <div class="my-auto px-1 py-1.5 flex items-center justify-center">
-                                <p class="text-[11px] sm:text-xs font-light text-[var(--text-primary)] leading-snug">${card.topic}</p>
+                                <p class="text-[11px] sm:text-xs font-light text-[var(--text-primary)] leading-snug">${escapeHtml(card.topic)}</p>
                             </div>
                             <div class="w-full pb-0.5 space-y-0.5">
-                                <span class="block text-[10px] font-normal text-[var(--text-secondary)]">${card.time}</span>
-                                <span class="block text-[9.5px] font-light text-[var(--text-secondary)] opacity-85">${card.duration}</span>
+                                <span class="block text-[10px] font-normal text-[var(--text-secondary)]">${escapeHtml(card.time)}</span>
+                                <span class="block text-[9.5px] font-light text-[var(--text-secondary)] opacity-85">${escapeHtml(card.duration)}</span>
                             </div>
                         </div>
                     `).join('');
                 } else if (isSquareGrid) {
                     hexCardsGrid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1';
                     hexCardsGrid.innerHTML = hex.cards.map(card => `
-                        <a href="${card.url}" target="_blank" rel="noopener noreferrer"
+                        <a ${safeExternalUrl(card.url) ? `href="${escapeHtml(safeExternalUrl(card.url))}" target="_blank" rel="noopener noreferrer"` : 'aria-disabled="true"'}
                            class="learning-card-item group aspect-square rounded-xl p-3 flex flex-col items-center justify-center text-center relative">
-                            <span class="text-xs font-normal text-[var(--text-primary)] leading-snug">${card.title}</span>
+                            <span class="text-xs font-normal text-[var(--text-primary)] leading-snug">${escapeHtml(card.title)}</span>
                             <svg class="w-3 h-3 absolute top-2 right-2 text-[var(--text-secondary)] opacity-60 group-hover:opacity-100 group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 17L17 7M17 7H8M17 7v9"></path>
                             </svg>
@@ -453,9 +473,9 @@
                 } else {
                     hexCardsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1';
                     hexCardsGrid.innerHTML = hex.cards.map(card => `
-                        <a href="${card.url}" target="_blank" rel="noopener noreferrer"
+                        <a ${safeExternalUrl(card.url) ? `href="${escapeHtml(safeExternalUrl(card.url))}" target="_blank" rel="noopener noreferrer"` : 'aria-disabled="true"'}
                            class="learning-card-item group rounded-xl px-4 py-3 flex items-center justify-between gap-2 text-left">
-                            <span class="text-xs sm:text-[13px] font-normal text-[var(--text-primary)] leading-snug">${card.title}</span>
+                            <span class="text-xs sm:text-[13px] font-normal text-[var(--text-primary)] leading-snug">${escapeHtml(card.title)}</span>
                             <svg class="w-3.5 h-3.5 shrink-0 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 17L17 7M17 7H8M17 7v9"></path>
                             </svg>
@@ -760,9 +780,9 @@
                 <button onclick="selectHexagramFromArchive(${hex.number})" class="w-full text-left p-3 rounded-xl border border-[var(--border-color)] hover:bg-[var(--accent-hover)] transition-colors flex items-center justify-between">
                     <div>
                         <span class="text-xs text-[var(--text-secondary)] mr-2">#${hex.number}</span>
-                        <span class="font-serif-classic text-lg text-[var(--text-primary)]">${hex.name}</span>
+                        <span class="font-serif-classic text-lg text-[var(--text-primary)]">${escapeHtml(hex.name)}</span>
                     </div>
-                    <span class="font-serif-classic text-sm text-[var(--text-secondary)]">${hex.chinese}</span>
+                    <span class="font-serif-classic text-sm text-[var(--text-secondary)]">${escapeHtml(hex.chinese)}</span>
                 </button>
             `).join('');
 

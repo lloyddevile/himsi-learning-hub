@@ -4,7 +4,9 @@ dist/
 node_modules/.cache/wrangler/
 himsi-learning-hub.zip
 .env
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
 data/
 .vercel/
 .vercel

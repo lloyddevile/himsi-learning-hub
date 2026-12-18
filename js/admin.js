@@ -69,7 +69,7 @@
       if (mobile === isMobileSidebar) return;
       isMobileSidebar = mobile;
       dashboardLayout.classList.remove('sidebar-open', 'sidebar-collapsed');
-      syncSidebarControl(true);
+      syncSidebarControl(!isMobileSidebar);
     });
     document.querySelectorAll('[data-open-page]').forEach(button => {
       button.addEventListener('click', () => showPage(button.dataset.openPage));
@@ -144,6 +144,8 @@
       } catch (error) { alert(error.message); }
     });
     document.getElementById('logout-button').addEventListener('click', () => {
+      if (hasUnsavedChanges && !confirm('Ada perubahan yang belum disimpan. Tetap keluar dan buang perubahan?')) return;
+      hasUnsavedChanges = false;
       token = '';
       localStorage.removeItem('himsi_admin_token');
       adminSection.classList.add('hidden');
@@ -640,10 +642,11 @@
         if (!response.ok) throw new Error('Permintaan unduh ditolak. Silakan masuk ulang dan coba lagi.');
         const blob = await response.blob();
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
+        const objectUrl = URL.createObjectURL(blob);
+        link.href = objectUrl;
         link.download = 'himsi-learning-hub-backup.json';
         link.click();
-        URL.revokeObjectURL(link.href);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
         setStatus('Cadangan data berhasil diunduh.');
       } catch (error) {
         setErrorStatus(`Cadangan gagal diunduh: ${error.message}`);
@@ -772,7 +775,7 @@
       link.href = url;
       link.download = 'template-konten-himsi.csv';
       link.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     async function previewBulkImport() {
       const file = document.getElementById('bulk-import-file').files[0];

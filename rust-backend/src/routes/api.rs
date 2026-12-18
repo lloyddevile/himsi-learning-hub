@@ -324,31 +324,41 @@ struct SearchParams {
 fn jwt_secret() -> Result<String, ApiError> {
     std::env::var("JWT_SECRET")
         .ok()
-        .filter(|secret| !secret.trim().is_empty())
+        .filter(|secret| secret.trim().len() >= 32)
         .ok_or_else(|| {
             ApiError::new(
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "JWT_SECRET belum dikonfigurasi",
+                "JWT_SECRET harus diatur dengan nilai acak minimal 32 karakter",
             )
         })
 }
 
-fn require_auth(request: &Request) -> Result<Claims, ApiError> {
+async fn require_auth(request: &Request) -> Result<Claims, ApiError> {
     let token = request
         .bearer_token()
         .ok_or_else(|| ApiError::unauthorized("Token diperlukan"))?;
     let secret = jwt_secret()?;
-    decode::<Claims>(
+    let mut claims = decode::<Claims>(
         token,
         &DecodingKey::from_secret(secret.as_bytes()),
         &Validation::default(),
     )
     .map(|data| data.claims)
-    .map_err(|_| ApiError::unauthorized("Token tidak valid atau kedaluwarsa"))
+    .map_err(|_| ApiError::unauthorized("Token tidak valid atau kedaluwarsa"))?;
+    let user = laravel::db::query!(
+        "SELECT id, username, role, active FROM users WHERE id = {claims.sub}"
+    )
+    .select_one_as::<AdminUserRecord>()
+    .await?
+    .filter(|user| user.active)
+    .ok_or_else(|| ApiError::unauthorized("Akun tidak aktif atau tidak ditemukan"))?;
+    claims.username = user.username;
+    claims.role = user.role;
+    Ok(claims)
 }
 
-fn require_super_admin(request: &Request) -> Result<Claims, ApiError> {
-    let claims = require_auth(request)?;
+async fn require_super_admin(request: &Request) -> Result<Claims, ApiError> {
+    let claims = require_auth(request).await?;
     if claims.role != "super_admin" {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
@@ -486,6 +496,44 @@ async fn health() -> Result<Json<Value>, ApiError> {
     })))
 }
 
+async fn ensure_initial_admin() -> Result<(), ApiError> {
+    let user_count = laravel::db::query!("SELECT COUNT(*)")
+        .scalar::<i64>()
+        .await?;
+    if user_count != Some(0) {
+        return Ok(());
+    }
+
+    let username = std::env::var("ADMIN_USERNAME").unwrap_or_else(|_| "admin".to_owned());
+    let username = username.trim().to_owned();
+    let password = std::env::var("ADMIN_PASSWORD")
+        .ok()
+        .filter(|password| password.chars().count() >= 12)
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "ADMIN_PASSWORD minimal 12 karakter untuk membuat admin pertama",
+            )
+        })?;
+    if username.is_empty() {
+        return Err(ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "ADMIN_USERNAME tidak boleh kosong",
+        ));
+    }
+
+    let password_hash = hash_password(password).await?;
+    laravel::db::query!(
+        "INSERT INTO users(username, password_hash, role, active)
+         SELECT {username}, {password_hash}, 'super_admin', true
+         WHERE NOT EXISTS (SELECT 1 FROM users)
+         ON CONFLICT (username) DO NOTHING"
+    )
+    .insert()
+    .await?;
+    Ok(())
+}
+
 async fn login(Json(body): Json<Value>) -> Result<Json<Value>, ApiError> {
     let username = body
         .get("username")
@@ -501,6 +549,8 @@ async fn login(Json(body): Json<Value>) -> Result<Json<Value>, ApiError> {
     if username.is_empty() || password.is_empty() {
         return Err(ApiError::bad_request("Username dan password wajib diisi"));
     }
+
+    ensure_initial_admin().await?;
 
     let user = laravel::db::query!(
         "SELECT id, username, password_hash, role, active FROM users WHERE username = {username}"
@@ -577,7 +627,7 @@ async fn login(Json(body): Json<Value>) -> Result<Json<Value>, ApiError> {
 }
 
 async fn admin_users(request: Request) -> Result<Json<Value>, ApiError> {
-    let _claims = require_super_admin(&request)?;
+    let _claims = require_super_admin(&request).await?;
     let users = laravel::db::query!(
         "SELECT id, username, role, active FROM users ORDER BY id"
     )
@@ -606,7 +656,7 @@ async fn hash_password(password: String) -> Result<String, ApiError> {
 }
 
 async fn create_user(request: Request) -> Result<Response, ApiError> {
-    let claims = require_super_admin(&request)?;
+    let claims = require_super_admin(&request).await?;
     let body = request.json::<Value>()?;
     let username = required_string(&body, "username")
         .ok_or_else(|| ApiError::bad_request("Username dan password wajib diisi"))?;
@@ -663,7 +713,7 @@ async fn update_user(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_super_admin(&request)?;
+    let claims = require_super_admin(&request).await?;
     let body = request.json::<Value>()?;
     let existing = laravel::db::query!(
         "SELECT id, username, role, active FROM users WHERE id = {id}"
@@ -726,7 +776,7 @@ async fn update_user(
 }
 
 async fn delete_user(Params(id): Params<i64>, request: Request) -> Result<Response, ApiError> {
-    let claims = require_super_admin(&request)?;
+    let claims = require_super_admin(&request).await?;
     let count = laravel::db::query!("SELECT COUNT(*) FROM users")
         .scalar::<i64>()
         .await?
@@ -753,7 +803,7 @@ async fn delete_user(Params(id): Params<i64>, request: Request) -> Result<Respon
 }
 
 async fn create_menu(request: Request) -> Result<Response, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let number = body
         .get("number")
@@ -802,7 +852,7 @@ async fn update_menu(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let current = load_menu(id)
         .await?
@@ -907,7 +957,7 @@ async fn update_menu(
 }
 
 async fn delete_menu(Params(id): Params<i64>, request: Request) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let menu = load_menu(id)
         .await?
         .ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "Menu tidak ditemukan"))?;
@@ -947,7 +997,7 @@ async fn create_card(
     Params(menu_id): Params<i64>,
     request: Request,
 ) -> Result<Response, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let title = required_string(&body, "title")
         .ok_or_else(|| ApiError::bad_request("title wajib diisi"))?;
@@ -981,7 +1031,7 @@ async fn create_schedule(
     Params(menu_id): Params<i64>,
     request: Request,
 ) -> Result<Response, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let day = required_string(&body, "day")
         .ok_or_else(|| ApiError::bad_request("day, topic, dan time wajib diisi"))?;
@@ -1014,7 +1064,7 @@ async fn create_media(
     Params(menu_id): Params<i64>,
     request: Request,
 ) -> Result<Response, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let src = required_string(&body, "src")
         .ok_or_else(|| ApiError::bad_request("src wajib diisi"))?;
@@ -1054,7 +1104,7 @@ async fn update_card(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let existing = laravel::db::query!(
         "SELECT id, title, url, sort_order FROM menu_items WHERE id = {id}"
@@ -1096,7 +1146,7 @@ async fn update_schedule(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let existing = laravel::db::query!(
         "SELECT id, day, topic, time, duration, sort_order FROM schedule_items WHERE id = {id}"
@@ -1137,7 +1187,7 @@ async fn update_media(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let existing = laravel::db::query!(
         "SELECT id, src, caption, date, sort_order FROM media_items WHERE id = {id}"
@@ -1234,7 +1284,7 @@ async fn public_menus() -> Result<Json<Value>, ApiError> {
 }
 
 async fn admin_menus(request: Request) -> Result<Json<Value>, ApiError> {
-    require_auth(&request)?;
+    require_auth(&request).await?;
     let numbers = laravel::db::query!("SELECT number FROM menus ORDER BY number")
         .select_as::<i32>()
         .await?;
@@ -1257,7 +1307,11 @@ async fn public_menu(Params(number): Params<i64>) -> Result<Response, ApiError> 
     Ok(Json(menu).into_response())
 }
 
-async fn search(Query(params): Query<SearchParams>) -> Result<Json<Value>, ApiError> {
+async fn search(
+    Query(params): Query<SearchParams>,
+    request: Request,
+) -> Result<Json<Value>, ApiError> {
+    require_auth(&request).await?;
     let search = params.q.trim().to_owned();
     if search.is_empty() {
         return Ok(Json(json!({
@@ -1306,7 +1360,7 @@ async fn search(Query(params): Query<SearchParams>) -> Result<Json<Value>, ApiEr
 }
 
 async fn activity(request: Request) -> Result<Json<Value>, ApiError> {
-    let _claims = require_auth(&request)?;
+    let _claims = require_auth(&request).await?;
     let rows = laravel::db::query!(
         "SELECT id, user_id, username, action, entity, entity_id, details,
                 created_at::text AS created_at
@@ -1318,7 +1372,7 @@ async fn activity(request: Request) -> Result<Json<Value>, ApiError> {
 }
 
 async fn export_backup(request: Request) -> Result<Response, ApiError> {
-    require_auth(&request)?;
+    require_auth(&request).await?;
     let menus = laravel::db::query!(
         "SELECT id, number, name, chinese, to_json(lines) AS lines, card_layout, judgment, image, icon,
                 published, is_draft FROM menus ORDER BY number"
@@ -1367,7 +1421,7 @@ async fn reorder(
     Params(entity): Params<String>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let ids = body
         .get("ids")
@@ -1438,7 +1492,7 @@ async fn reorder(
 }
 
 async fn bulk_import(request: Request) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let body = request.json::<Value>()?;
     let rows = body
         .get("rows")
@@ -1633,7 +1687,7 @@ async fn merge_backup_child_tx(
 async fn upload_media(
             request: Request,
         ) -> Result<Response, ApiError> {
-            let claims = require_auth(&request)?;
+            let claims = require_auth(&request).await?;
             let form = request
                 .validate::<MediaUploadForm>()
                 .await
@@ -1717,7 +1771,7 @@ async fn upload_media(
         async fn delete_uploaded_media(
             request: Request,
         ) -> Result<Response, ApiError> {
-            let claims = require_auth(&request)?;
+            let claims = require_auth(&request).await?;
             let body = request.json::<Value>()?;
             let (supabase_url, storage_key, bucket) = storage_config()?;
             let path = body
@@ -1785,7 +1839,7 @@ async fn upload_media(
         async fn import_backup(
             request: Request,
         ) -> Result<Json<Value>, ApiError> {
-            let claims = require_auth(&request)?;
+            let claims = require_auth(&request).await?;
             let data = request.json::<Value>()?;
             let menus = data
                 .get("menus")
@@ -2125,7 +2179,7 @@ async fn merge_backup_other_child_tx(
     }
 }
 async fn delete_card(Params(id): Params<i64>, request: Request) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let item = laravel::db::query!(
         "SELECT i.id, i.menu_id, m.number AS menu_number, i.title, i.url, i.sort_order
          FROM menu_items i JOIN menus m ON m.id = i.menu_id WHERE i.id = {id}"
@@ -2151,7 +2205,7 @@ async fn delete_schedule(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let item = laravel::db::query!(
         "SELECT i.id, i.menu_id, m.number AS menu_number, i.day, i.topic, i.time, i.duration,
                 i.sort_order
@@ -2175,7 +2229,7 @@ async fn delete_schedule(
 }
 
 async fn delete_media(Params(id): Params<i64>, request: Request) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let item = laravel::db::query!(
         "SELECT i.id, i.menu_id, m.number AS menu_number, i.src, i.caption, i.date, i.sort_order
          FROM media_items i JOIN menus m ON m.id = i.menu_id WHERE i.id = {id}"
@@ -2198,7 +2252,7 @@ async fn delete_media(Params(id): Params<i64>, request: Request) -> Result<Json<
 }
 
 async fn list_trash(request: Request) -> Result<Json<Value>, ApiError> {
-    require_auth(&request)?;
+    require_auth(&request).await?;
     let entries = laravel::db::query!(
         "SELECT id, entity, entity_id, payload, deleted_at::text AS deleted_at
          FROM admin_trash ORDER BY deleted_at DESC"
@@ -2212,7 +2266,7 @@ async fn restore_trash(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let entry = laravel::db::query!(
         "SELECT id, entity, entity_id, payload, deleted_at::text AS deleted_at
          FROM admin_trash WHERE id = {id}"
@@ -2292,7 +2346,7 @@ async fn delete_trash(
     Params(id): Params<i64>,
     request: Request,
 ) -> Result<Response, ApiError> {
-    let claims = require_auth(&request)?;
+    let claims = require_auth(&request).await?;
     let _entry = laravel::db::query!(
         "SELECT id, entity, entity_id, payload, deleted_at::text AS deleted_at
          FROM admin_trash WHERE id = {id}"

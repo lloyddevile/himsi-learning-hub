@@ -3,9 +3,10 @@
 const { spawnSync } = require('node:child_process');
 
 const env = { ...process.env };
-if (!env.PUBLIC_API_URL) {
-  env.PUBLIC_API_URL = 'https://api-not-configured.invalid';
-  console.warn('PUBLIC_API_URL is unset; API requests will not work until the Render backend is deployed.');
+if (!env.PUBLIC_API_URL || !env.PUBLIC_API_URL.trim()) {
+  console.error('PUBLIC_API_URL is required to deploy the frontend.');
+  process.exitCode = 1;
+  return;
 }
 
 const windows = process.platform === 'win32';
