@@ -1,0 +1,442 @@
+        /* =========================================================
+           1. PENGATURAN WARNA TEMA (LIGHT & DARK MODE)
+           Ubah kode warna hex di bawah ini untuk mengganti warna latar & teks
+           ========================================================= */
+        :root {
+            --bg-primary: #faf9f6;        /* Warna latar mode terang */
+            --bg-secondary: #f2f0ea;
+            --text-primary: #1a1917;      /* Warna teks utama mode terang */
+            --text-secondary: #68655e;    /* Warna teks sekunder mode terang */
+            --border-color: rgba(26, 25, 23, 0.14);
+            --accent-hover: rgba(26, 25, 23, 0.04);
+            --transition-zen: cubic-bezier(0.22, 1, 0.36, 1); /* Kurva kehalusan animasi */
+            --base-font-scale: 1;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #005A9C;        /* Warna latar utama mode gelap (Deep Cobalt) */
+            --bg-secondary: #004b82;
+            --text-primary: #f4f7fa;      /* Warna teks utama mode gelap */
+            --text-secondary: #b8d4ec;    /* Warna teks sekunder mode gelap */
+            --border-color: rgba(244, 247, 250, 0.24);
+            --accent-hover: rgba(244, 247, 250, 0.09);
+        }
+
+        /* =========================================================
+           2. TIPOGRAFI DASAR
+           Ganti nama font jika ingin mengubah gaya huruf global
+           ========================================================= */
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            transition: background-color 0.45s var(--transition-zen), 
+                        color 0.45s var(--transition-zen);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Font serif klasik untuk judul utama & judul menu */
+        .font-serif-classic {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+
+        /* Skala ukuran teks (diubah oleh tombol A-, A, A+) */
+        .dynamic-text-container {
+            font-size: calc(1rem * var(--base-font-scale));
+            transition: font-size 0.3s var(--transition-zen);
+        }
+
+        /* =========================================================
+           3. GAYA & ANIMASI GARIS HEXAGRAM, TOMBOL, MODAL
+           ========================================================= */
+        .zen-reveal {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.55s var(--transition-zen), 
+                        transform 0.55s var(--transition-zen);
+            will-change: opacity, transform;
+        }
+
+        .zen-reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Kecepatan muncul/hilang tiap garis di bawah lingkaran */
+        .hex-line-wrapper {
+            opacity: 0;
+            transform: scaleX(0.92) translateY(6px);
+            transition: opacity 0.95s var(--transition-zen), 
+                        transform 0.95s var(--transition-zen);
+        }
+
+        .hex-line-wrapper.line-active {
+            opacity: 1;
+            transform: scaleX(1) translateY(0);
+        }
+
+        /* Tinggi & warna garis utuh (Yang) dan garis terputus (Yin) */
+        .yang-bar {
+            height: 12px;
+            background-color: var(--text-primary);
+            border-radius: 0px;
+            transition: background-color 0.45s var(--transition-zen);
+        }
+
+        .yin-bar-segment {
+            height: 12px;
+            width: 44%;
+            background-color: var(--text-primary);
+            border-radius: 0px;
+            transition: background-color 0.45s var(--transition-zen);
+        }
+
+        /* Gaya tombol utama (Cast, Cast Again, Copy Text) */
+        .btn-yigua {
+            border: 1px solid var(--border-color);
+            background-color: transparent;
+            color: var(--text-primary);
+            transition: background-color 0.25s ease, 
+                        border-color 0.25s ease, 
+                        transform 0.2s var(--transition-zen),
+                        opacity 0.2s ease;
+        }
+
+        .btn-yigua:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+            border-color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .btn-yigua:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-yigua:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Tautan navigasi dengan underline halus */
+        .nav-link-zen {
+            position: relative;
+            color: var(--text-secondary);
+            transition: color 0.25s ease;
+        }
+
+        .nav-link-zen:hover, .nav-link-zen.active {
+            color: var(--text-primary);
+        }
+
+        .nav-link-zen::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background-color: var(--text-primary);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.3s var(--transition-zen);
+        }
+
+        .nav-link-zen:hover::after, .nav-link-zen.active::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        /* Modal Backdrop Blur */
+        .zen-modal {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s var(--transition-zen);
+        }
+
+        .zen-modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .zen-modal-content {
+            transform: translateY(12px) scale(0.98);
+            transition: transform 0.35s var(--transition-zen);
+        }
+
+        .zen-modal.open .zen-modal-content {
+            transform: translateY(0) scale(1);
+        }
+
+        /* =========================================================
+           4. ANIMASI PUTARAN LINGKARAN TAIJITU (YIN-YANG)
+           Ubah angka detik (18s / 1.35s) untuk mengatur kecepatan putar
+           ========================================================= */
+        @keyframes zenSpin {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .taijitu-stage {
+            position: relative;
+            z-index: 40;
+            transition: transform 2.2s cubic-bezier(0.32, 0.04, 0.18, 1);
+            will-change: transform;
+        }
+
+        /* Putaran santai saat diam */
+        .taijitu-spinner {
+            animation: zenSpin 18s linear infinite;
+            transform-origin: center;
+            will-change: transform;
+        }
+
+        /* Putaran cepat saat proses Cast berlangsung */
+        .taijitu-spinner.is-casting {
+            animation: zenSpin 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        /* Kelas global untuk menyembunyikan elemen lain saat fokus casting */
+        .ui-chrome {
+            transition: opacity 0.65s var(--transition-zen), transform 0.65s var(--transition-zen);
+        }
+
+        body.casting-focus .ui-chrome {
+            opacity: 0 !important;
+            pointer-events: none;
+        }
+
+        /* =========================================================
+           5. LAYOUT SPLIT & ANIMASI KONTEN / CARD MUNCUL-TENGGELAM
+           ========================================================= */
+        .casting-stage-grid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            transition: gap 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @media (min-width: 768px) {
+            /* Jarak antara simbol kiri dan konten kanan saat mode split */
+            .casting-stage-grid.is-split {
+                flex-direction: row;
+                align-items: flex-start;
+                justify-content: center;
+                gap: 4.5rem;
+            }
+        }
+
+        .symbol-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+            transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        /* Efek konten teks muncul ke permukaan (Surface Emergence) */
+        .surface-emerge {
+            opacity: 0;
+            transform: translateY(22px) scale(0.97);
+            filter: blur(4px);
+            transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform, filter;
+        }
+
+        .surface-emerge.is-surfaced {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+        }
+
+        /* Animasi tombol Cast Again & Copy Text berpindah & tenggelam halus */
+        .action-buttons-dock {
+            opacity: 0;
+            transform: translateY(16px) scale(0.97);
+            filter: blur(3px);
+            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform, filter;
+        }
+
+        .action-buttons-dock.is-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+        }
+
+        /* Gaya & animasi setiap Card (muncul ke permukaan & tenggelam) */
+        .learning-card-item {
+            opacity: 0;
+            transform: translateY(18px) scale(0.95);
+            filter: blur(4px);
+            border: 1px solid var(--border-color);
+            background-color: transparent;
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.25s ease,
+                        border-color 0.25s ease;
+            will-change: opacity, transform, filter;
+        }
+
+        .learning-card-item.is-surfaced {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+        }
+
+        .learning-card-item.is-surfaced:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--text-primary);
+            transform: translateY(-2px) scale(1);
+        }
+
+        /* =========================================================
+           6. STACKED PHOTO DECK (3 CARD BERTUMPUK PADA MENU DOKUMENTASI)
+           ========================================================= */
+        .doc-stack-card {
+            position: absolute;
+            inset: 0;
+            border-radius: 1rem;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-secondary);
+            box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.35);
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform, opacity;
+        }
+
+        /* Posisi tumpukan kedalaman (0 = paling depan, 1 = tengah, 2 = paling belakang) */
+        .doc-stack-card[data-depth="0"] {
+            z-index: 30;
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+            filter: brightness(1);
+        }
+
+        .doc-stack-card[data-depth="1"] {
+            z-index: 20;
+            opacity: 0.85;
+            transform: translate3d(0, -13px, 0) scale(0.94) rotate(0deg);
+            filter: brightness(0.82);
+        }
+
+        .doc-stack-card[data-depth="2"] {
+            z-index: 10;
+            opacity: 0.65;
+            transform: translate3d(0, -25px, 0) scale(0.88) rotate(0deg);
+            filter: brightness(0.66);
+        }
+
+        /* Animasi card paling depan meluncur ke arah kiri atau kanan sebelum pindah ke belakang */
+        .doc-stack-card.fly-out-left {
+            z-index: 35 !important;
+            opacity: 0 !important;
+            transform: translate3d(-65%, 10px, 0) scale(0.9) rotate(-8deg) !important;
+        }
+
+        .doc-stack-card.fly-out-right {
+            z-index: 35 !important;
+            opacity: 0 !important;
+            transform: translate3d(65%, 10px, 0) scale(0.9) rotate(8deg) !important;
+        }
+
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .casting-stage-grid.is-split {
+                gap: clamp(1rem, 4vw, 3rem);
+            }
+
+            #hexagram-text-details {
+                max-width: min(28rem, calc(100vw - 330px));
+            }
+        }
+
+        @media (max-width: 767px) {
+            #main-header {
+                padding-top: 1.25rem;
+                padding-bottom: 1rem;
+            }
+
+            #main-header nav {
+                gap: 0.75rem;
+                max-width: 100%;
+            }
+
+            main.dynamic-text-container {
+                padding: 2rem 1rem;
+            }
+
+            #intro-view {
+                width: 100%;
+            }
+
+            .casting-stage-grid,
+            .casting-stage-grid.is-split {
+                width: 100%;
+                flex-direction: column;
+                align-items: center;
+                gap: 1.5rem;
+            }
+
+            .symbol-column {
+                max-width: 100%;
+            }
+
+            #hexagram-lines-container {
+                width: min(13rem, 80vw);
+            }
+
+            #hexagram-text-details {
+                width: 100%;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+                text-align: center;
+            }
+
+            #hex-cards-grid {
+                width: 100%;
+            }
+
+            #action-buttons-dock {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            #main-footer {
+                padding-top: 1.5rem;
+                padding-bottom: 1.5rem;
+            }
+        }
+
+        @media (max-width: 420px) {
+            #main-header nav {
+                column-gap: 0.55rem;
+                row-gap: 0.6rem;
+                font-size: 0.68rem;
+            }
+
+            #main-header nav > span {
+                display: none;
+            }
+
+            #intro-view h1 {
+                font-size: clamp(1.65rem, 8vw, 2rem);
+            }
+
+            #hexagram-text-details h2 {
+                font-size: clamp(1.8rem, 9vw, 2.3rem);
+            }
+        }

@@ -1,0 +1,11 @@
+node_modules/
+**/target/
+dist/
+node_modules/.cache/wrangler/
+himsi-learning-hub.zip
+.env
+.env.*.local
+data/
+.vercel/
+.vercel
+css/tailwind.generated.css

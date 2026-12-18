@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id" data-admin-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIMSI Learning Hub - Admin Dashboard</title>
+  <meta name="theme-color" content="#005A9C">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="admin-shell min-h-screen w-full max-w-7xl mx-auto flex flex-col">
+    <header class="admin-header">
+      <a class="brand" href="/" aria-label="HIMSI Learning Hub">
+        <span class="brand-mark" aria-hidden="true">&#19968;&#21350;</span>
+        <span class="brand-name">
+          HIMSI LEARNING HUB
+          <small>CONTENT ADMINISTRATION</small>
+        </span>
+      </a>
+      <div class="header-controls">
+        <button id="admin-theme-toggle" class="icon-pill" type="button" title="Ganti tema tampilan admin" aria-label="Ganti tema tampilan admin">
+          <span id="admin-theme-icon" aria-hidden="true">&#9728;</span>
+          <span id="admin-theme-label" class="hide-sm">Terang</span>
+        </button>
+        <a class="nav-link" href="/" target="_blank" rel="noopener">
+          Lihat Tampilan Utama <span aria-hidden="true">&#8599;</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section id="login-section" class="login-panel">
+        <div class="login-panel-header">
+          <p class="eyebrow">RUANG PENGELOLA</p>
+          <h1>Selamat datang kembali</h1>
+          <p class="section-description">Masuk untuk mengelola materi pembelajaran, jadwal kegiatan, dan dokumentasi HIMSI Learning Hub.</p>
+        </div>
+
+        <form id="login-form" class="login-form" onsubmit="return false;">
+          <div class="field-group">
+            <label for="username">Username</label>
+            <input id="username" placeholder="Masukkan username admin" value="admin" autocomplete="username" required>
+          </div>
+          <div class="field-group">
+            <label for="password">Password</label>
+            <div class="password-field">
+              <input id="password" type="password" placeholder="Masukkan password" autocomplete="current-password" required>
+              <button id="toggle-password-btn" type="button" class="password-toggle" aria-label="Tampilkan password" title="Tampilkan atau sembunyikan password">Lihat</button>
+            </div>
+          </div>
+          <div id="login-error" class="inline-alert hidden" role="alert"></div>
+          <button id="login-button" type="submit" class="primary login-submit">
+            <span>Masuk ke Dashboard</span>
+            <span aria-hidden="true">&#8594;</span>
+          </button>
+        </form>
+      </section>
+
+      <section id="admin-section" class="hidden admin-dashboard">
+        <div class="dashboard-heading">
+          <div class="dashboard-heading-copy">
+            <div class="eyebrow-row">
+              <p class="eyebrow">PANEL ADMIN</p>
+              <span id="unsaved-indicator" class="unsaved-pill hidden" title="Ada perubahan form yang belum disimpan">&#9679; Perubahan belum disimpan</span>
+            </div>
+            <h1>Kelola Konten &amp; Sistem</h1>
+            <p class="section-description">Atur struktur menu hexagram, materi pembelajaran, jadwal, dan dokumentasi mahasiswa.</p>
+          </div>
+          <div class="dashboard-heading-actions">
+            <button id="sidebar-toggle" class="burger-button" type="button" aria-label="Tutup navigasi" aria-expanded="true" title="Buka/Tutup Menu Navigasi">
+              <span></span><span></span><span></span>
+            </button>
+            <div id="active-user-badge" class="user-badge" title="Akun yang sedang login">
+              <span class="user-dot" aria-hidden="true"></span>
+              <span id="active-username">admin</span>
+            </div>
+            <button id="refresh-data-button" type="button" class="secondary-btn" title="Muat ulang seluruh data dari server">
+              <span aria-hidden="true">&#8635;</span> <span class="hide-sm">Sinkronkan</span>
+            </button>
+            <button id="logout-button" type="button" class="danger">
+              Keluar <span aria-hidden="true">&#8599;</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+
+        <div class="dashboard-layout" id="dashboard-layout">
+          <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+          <nav class="dashboard-sidebar" aria-label="Navigasi dashboard">
+            <div class="sidebar-group">
+              <p class="sidebar-label">WORKSPACE KONTEN</p>
+              <button class="dashboard-nav active" data-page="overview" type="button">
+                <span class="nav-icon" aria-hidden="true">&#9707;</span>
+                <span class="nav-text">Ringkasan</span>
+              </button>
+              <button class="dashboard-nav" data-page="menus" type="button">
+                <span class="nav-icon" aria-hidden="true">&#9636;</span>
+                <span class="nav-text">Menu Utama</span>
+                <span class="nav-badge" id="badge-menus">0</span>
+              </button>
+              <button class="dashboard-nav" data-page="cards" type="button">
+                <span class="nav-icon" aria-hidden="true">&#9639;</span>
+                <span class="nav-text">Materi &amp; Sumber</span>
+                <span class="nav-badge" id="badge-cards">0</span>
+              </button>
+              <button class="dashboard-nav" data-page="schedules" type="button">
+                <span class="nav-icon" aria-hidden="true">&#9719;</span>
+                <span class="nav-text">Jadwal Belajar</span>
+                <span class="nav-badge" id="badge-schedules">0</span>
+              </button>
+              <button class="dashboard-nav" data-page="documentation" type="button">
+                <span class="nav-icon" aria-hidden="true">&#9635;</span>
+                <span class="nav-text">Dokumentasi</span>
+                <span class="nav-badge" id="badge-media">0</span>
+              </button>
+            </div>
+
+            <div class="sidebar-group">
+              <p class="sidebar-label sidebar-label-spaced">SISTEM &amp; UTILITAS</p>
+              <button class="dashboard-nav" data-page="accounts" type="button">
+                <span class="nav-icon" aria-hidden="true">&#9817;</span>
+                <span class="nav-text">Akun Admin</span>
+              </button>
+              <button class="dashboard-nav" data-page="activity" type="button">
+                <span class="nav-icon" aria-hidden="true">&#8779;</span>
+                <span class="nav-text">Log Aktivitas</span>
+              </button>
+              <button class="dashboard-nav" data-page="trash" type="button">
+                <span class="nav-icon" aria-hidden="true">&#8634;</span>
+                <span class="nav-text">Sampah</span>
+                <span class="nav-badge" id="badge-trash">0</span>
+              </button>
+              <button class="dashboard-nav" data-page="backup" type="button">
+                <span class="nav-icon" aria-hidden="true">&#8613;</span>
+                <span class="nav-text">Pencarian &amp; Backup</span>
+              </button>
+            </div>
+          </nav>
+
+          <div class="dashboard-content">
+            <section class="page-view" id="page-overview">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">DASHBOARD</p>
+                  <h2>Ringkasan Konten</h2>
+                  <p class="section-description">Gambaran cepat seluruh materi, jadwal, dokumentasi, dan status publikasi di HIMSI Learning Hub.</p>
+                </div>
+              </div>
+
+              <section class="getting-started">
+                <div>
+                  <p class="eyebrow">MULAI DARI SINI</p>
+                  <h3>Kelola konten dalam tiga langkah</h3>
+                  <p class="panel-hint">Ikuti alur ini untuk memperbarui halaman utama. Perubahan yang berstatus draft belum terlihat oleh pengunjung.</p>
+                </div>
+                <ol class="workflow-steps">
+                  <li>
+                    <span class="workflow-number">1</span>
+                    <div>
+                      <strong>Pilih atau buat menu</strong>
+                      <p>Menu adalah bagian yang tampil di halaman utama.</p>
+                      <button type="button" class="text-btn" data-open-page="menus">Kelola menu <span aria-hidden="true">&#8594;</span></button>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="workflow-number">2</span>
+                    <div>
+                      <strong>Isi konten</strong>
+                      <p>Tambahkan materi, jadwal, atau dokumentasi pada menu yang sesuai.</p>
+                      <button type="button" class="text-btn" data-open-page="cards">Kelola materi <span aria-hidden="true">&#8594;</span></button>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="workflow-number">3</span>
+                    <div>
+                      <strong>Simpan dan periksa</strong>
+                      <p>Simpan perubahan, lalu buka halaman utama untuk melihat hasilnya.</p>
+                      <button id="quick-export-backup" type="button" class="primary">Unduh cadangan data</button>
+                      <a class="workflow-link" href="/" target="_blank" rel="noopener">Lihat halaman utama <span aria-hidden="true">&#8599;</span></a>
+                    </div>
+                  </li>
+                </ol>
+              </section>
+
+              <div class="overview-stats">
+                <article class="stat-card" data-open-page="menus" role="button" tabindex="0" title="Klik untuk mengelola Menu Utama">
+                  <div class="stat-card-top">
+                    <span>Menu Aktif</span>
+                    <span class="stat-icon" aria-hidden="true">&#9636;</span>
+                  </div>
+                  <strong id="stat-menus">-</strong>
+                  <small id="stat-menus-sub" class="stat-meta">Memuat status menu...</small>
+                </article>
+                <article class="stat-card" data-open-page="cards" role="button" tabindex="0" title="Klik untuk mengelola Materi &amp; Sumber">
+                  <div class="stat-card-top">
+                    <span>Card Materi &amp; Sumber</span>
+                    <span class="stat-icon" aria-hidden="true">&#9639;</span>
+                  </div>
+                  <strong id="stat-cards">-</strong>
+                  <small class="stat-meta">Tautan materi &amp; referensi</small>
+                </article>
+                <article class="stat-card" data-open-page="schedules" role="button" tabindex="0" title="Klik untuk mengelola Jadwal">
+                  <div class="stat-card-top">
+                    <span>Jadwal Belajar</span>
+                    <span class="stat-icon" aria-hidden="true">&#9719;</span>
+                  </div>
+                  <strong id="stat-schedules">-</strong>
+                  <small class="stat-meta">Sesi pertemuan &amp; topik</small>
+                </article>
+                <article class="stat-card" data-open-page="documentation" role="button" tabindex="0" title="Klik untuk mengelola Dokumentasi">
+                  <div class="stat-card-top">
+                    <span>Dokumentasi</span>
+                    <span class="stat-icon" aria-hidden="true">&#9635;</span>
+                  </div>
+                  <strong id="stat-media">-</strong>
+                  <small class="stat-meta">Foto galeri kegiatan</small>
+                </article>
+              </div>
+
+              <section class="quality-panel">
+                <div class="sub-panel-header">
+                  <div>
+                    <h3>Pemeriksaan konten</h3>
+                    <p class="panel-hint">Cari judul kosong, tautan tidak valid, dan data ganda sebelum konten ditayangkan.</p>
+                  </div>
+                  <button id="check-content-button" type="button" class="secondary-btn">Periksa sekarang</button>
+                </div>
+                <div id="content-health-results" class="health-results" aria-live="polite"></div>
+              </section>
+
+              <div class="overview-grid">
+                <div class="sub-panel">
+                  <h3>Aksi lainnya</h3>
+                  <p class="panel-hint">Pilih jenis data yang ingin ditambahkan atau bagian sistem yang ingin dikelola.</p>
+                  <div class="quick-links">
+                    <button data-open-page="menus" type="button">
+                      <div>
+                        <strong>Menu Utama</strong>
+                        <small>Atur bagian, urutan, dan penayangan</small>
+                      </div>
+                      <span aria-hidden="true">&#8594;</span>
+                    </button>
+                    <button data-open-page="cards" type="button">
+                      <div>
+                        <strong>Materi &amp; Sumber Belajar</strong>
+                        <small>Tambah judul materi dan tautan</small>
+                      </div>
+                      <span aria-hidden="true">&#8594;</span>
+                    </button>
+                    <button data-open-page="schedules" type="button">
+                      <div>
+                        <strong>Jadwal Belajar</strong>
+                        <small>Tambah hari, waktu, dan topik</small>
+                      </div>
+                      <span aria-hidden="true">&#8594;</span>
+                    </button>
+                    <button data-open-page="documentation" type="button">
+                      <div>
+                        <strong>Dokumentasi</strong>
+                        <small>Unggah foto dan keterangan kegiatan</small>
+                      </div>
+                      <span aria-hidden="true">&#8594;</span>
+                    </button>
+                    <button data-open-page="accounts" type="button">
+                      <div>
+                        <strong>Kelola Akun Admin</strong>
+                        <small>Tambah editor atau reset password</small>
+                      </div>
+                      <span aria-hidden="true">&#8594;</span>
+                    </button>
+                    <button data-open-page="backup" type="button">
+                      <div>
+                        <strong>Cari &amp; pulihkan menu</strong>
+                        <small>Cari konten atau impor data menu</small>
+                      </div>
+                      <span aria-hidden="true">&#8594;</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="sub-panel">
+                  <div class="sub-panel-header">
+                    <h3>Daftar Menu Saat Ini</h3>
+                    <button type="button" class="text-btn" data-open-page="menus">Kelola Semua &#8594;</button>
+                  </div>
+                  <div id="overview-menu-summary" class="overview-menu-list">
+                    <div class="empty-state">Memuat ringkasan menu...</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="page-view hidden" id="page-menus">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">STRUKTUR KONTEN</p>
+                  <h2>Menu Utama</h2>
+                  <p class="section-description">Atur nama, nomor urutan, ikon, garis hexagram (0 = Yin terputus, 1 = Yang utuh), dan status publikasi tiap menu.</p>
+                </div>
+              </div>
+
+              <section class="create-panel">
+                <div class="create-panel-header">
+                  <div>
+                    <h3>Tambah bagian baru</h3>
+                    <p class="panel-hint">Menu adalah bagian yang dipilih pengunjung di halaman utama. Setelah membuatnya, tambahkan materi atau jadwal di bagian bawah.</p>
+                  </div>
+                </div>
+                <div class="form-grid cols-3">
+                  <div class="field-group">
+                    <label for="new-menu-number">Urutan menu</label>
+                    <input id="new-menu-number" type="number" min="1" placeholder="Contoh: 5" aria-describedby="new-menu-number-hint">
+                    <small id="new-menu-number-hint" class="field-hint">Nomor lebih kecil tampil lebih dulu.</small>
+                  </div>
+                  <div class="field-group">
+                    <label for="new-menu-name">Nama Menu</label>
+                    <input id="new-menu-name" placeholder="Contoh: Proyek Mahasiswa">
+                  </div>
+                  <div class="field-group">
+                    <label for="new-menu-layout">Jenis konten</label>
+                    <select id="new-menu-layout" aria-describedby="new-menu-layout-hint">
+                      <option value="rect">Card Materi (Persegi Panjang)</option>
+                      <option value="square">Card Sumber (Kotak Grid)</option>
+                      <option value="media">Dokumentasi (Galeri Foto)</option>
+                      <option value="schedule">Jadwal (Tabel Waktu)</option>
+                    </select>
+                    <small id="new-menu-layout-hint" class="field-hint">Pilih sesuai isi yang akan ditampilkan.</small>
+                  </div>
+                </div>
+                <div class="form-grid cols-2 align-end">
+                  <div class="field-group">
+                    <label for="new-menu-lines">Pola simbol (opsional)</label>
+                    <input id="new-menu-lines" value="1,0,1" placeholder="Biarkan nilai awal" aria-describedby="new-menu-lines-hint">
+                    <small id="new-menu-lines-hint" class="field-hint">Biarkan nilai awal jika tidak ingin mengubah simbol.</small>
+                  </div>
+                  <div class="field-group">
+                    <button id="create-menu-button" class="primary full-width" type="button">Buat menu</button>
+                  </div>
+                </div>
+              </section>
+
+              <div class="section-divider">
+                <span>DAFTAR MENU TERDAFTAR</span>
+              </div>
+              <div id="menu-management-list" class="menu-list"></div>
+            </section>
+
+            <section class="page-view hidden" id="page-cards">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">MATERI PEMBELAJARAN</p>
+                  <h2>Materi &amp; Sumber Belajar</h2>
+                  <p class="section-description">Kelola judul, tautan URL, dan urutan penampilan card materi maupun referensi belajar di halaman utama.</p>
+                </div>
+              </div>
+              <div id="card-management-list" class="menu-list"></div>
+            </section>
+
+            <section class="page-view hidden" id="page-schedules">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">INFORMASI KEGIATAN</p>
+                  <h2>Jadwal Belajar</h2>
+                  <p class="section-description">Perbarui hari pelaksanaan, topik pembahasan, jam, estimasi durasi, dan urutan jadwal.</p>
+                </div>
+              </div>
+              <div id="schedule-management-list" class="menu-list"></div>
+            </section>
+
+            <section class="page-view hidden" id="page-documentation">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">GALERI KEGIATAN</p>
+                  <h2>Dokumentasi</h2>
+                  <p class="section-description">Atur foto kegiatan, unggah gambar baru, ubah caption, label pertemuan, dan urutan tumpukan kartu foto.</p>
+                </div>
+              </div>
+              <div id="documentation-management-list" class="menu-list"></div>
+            </section>
+
+            <section class="page-view hidden" id="page-accounts">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">AKSES &amp; KEAMANAN</p>
+                  <h2>Akun Admin</h2>
+                  <p class="section-description">Buat akun pengelola baru, atur hak akses (Editor / Super Admin), reset password, atau nonaktifkan akses.</p>
+                </div>
+              </div>
+
+              <section class="create-panel">
+                <div class="create-panel-header">
+                  <div>
+                    <h3>+ Buat Akun Admin Baru</h3>
+                    <p class="panel-hint">Hanya Super Admin yang dapat menambah atau mengubah hak akses akun pengelola.</p>
+                  </div>
+                </div>
+                <div class="form-grid cols-4 align-end">
+                  <div class="field-group">
+                    <label for="new-admin-username">Username Baru</label>
+                    <input id="new-admin-username" placeholder="Username admin baru" autocomplete="off">
+                  </div>
+                  <div class="field-group">
+                    <label for="new-admin-password">Password Awal</label>
+                    <input id="new-admin-password" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password">
+                  </div>
+                  <div class="field-group">
+                    <label for="new-admin-role">Peran (Role)</label>
+                    <select id="new-admin-role">
+                      <option value="editor">Editor (Kelola Konten)</option>
+                      <option value="super_admin">Super Admin (Akses Penuh)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <button id="create-admin-button" class="primary full-width" type="button">+ Buat Akun</button>
+                  </div>
+                </div>
+              </section>
+
+              <div class="section-divider">
+                <span>DAFTAR AKUN PENGELOLA</span>
+              </div>
+              <div id="admin-users" class="grid"></div>
+            </section>
+
+            <section class="page-view hidden" id="page-activity">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">AUDIT &amp; RIWAYAT</p>
+                  <h2>Log Aktivitas</h2>
+                  <p class="section-description">Catatan riwayat perubahan konten, pembaruan jadwal, dan manajemen akun oleh admin.</p>
+                </div>
+                <div class="page-header-actions">
+                  <button type="button" class="secondary-btn" onclick="loadActivity()">
+                    <span aria-hidden="true">&#8635;</span> Muat Ulang Log
+                  </button>
+                </div>
+              </div>
+              <div class="activity-filters">
+                <input id="activity-search" type="search" placeholder="Cari nama admin atau aktivitas..." aria-label="Cari log aktivitas">
+                <select id="activity-action-filter" aria-label="Filter jenis aktivitas">
+                  <option value="">Semua aktivitas</option>
+                  <option value="create">Tambah</option>
+                  <option value="update">Perbarui</option>
+                  <option value="delete">Hapus</option>
+                  <option value="restore">Pulihkan</option>
+                  <option value="import">Impor</option>
+                  <option value="upload">Unggah</option>
+                  <option value="reorder">Ubah urutan</option>
+                  <option value="permanent_delete">Hapus permanen</option>
+                </select>
+              </div>
+              <div id="activity-log" class="activity-list"></div>
+            </section>
+
+            <section class="page-view hidden" id="page-trash">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">PEMULIHAN DATA</p>
+                  <h2>Sampah</h2>
+                  <p class="section-description">Data yang dihapus disimpan di sini dan masih bisa dipulihkan. Hapus permanen hanya jika benar-benar yakin.</p>
+                </div>
+                <div class="page-header-actions">
+                  <button id="refresh-trash-button" type="button" class="secondary-btn">Muat ulang</button>
+                </div>
+              </div>
+              <div id="trash-list" class="grid"></div>
+            </section>
+
+            <section class="page-view hidden" id="page-backup">
+              <div class="page-header">
+                <div>
+                  <p class="eyebrow">UTILITAS</p>
+                  <h2>Pencarian &amp; Backup</h2>
+                  <p class="section-description">Cari item lintas menu dengan cepat atau cadangkan dan pulihkan basis data konten dalam format JSON.</p>
+                </div>
+              </div>
+
+              <section class="sub-panel">
+                <h3>Pencarian Lintas Konten</h3>
+                <p class="panel-hint">Ketik kata kunci untuk mencari menu, judul materi, topik jadwal, atau caption dokumentasi.</p>
+                <div class="search-bar-row">
+                  <input id="admin-search" placeholder="Ketik kata kunci, lalu tekan Enter" aria-label="Kata kunci pencarian">
+                    <button id="search-button" type="button" class="primary">Cari</button>
+                </div>
+                <div id="search-results" class="search-results-grid"></div>
+              </section>
+
+              <section class="sub-panel bulk-import-panel">
+                <h3>Tambah banyak data dari spreadsheet</h3>
+                <p class="panel-hint">Unduh template, isi di Excel atau Google Sheets, lalu simpan sebagai CSV UTF-8. Isi <code>menu_number</code> dan <code>type</code> (materi, jadwal, atau dokumentasi) pada setiap baris. Materi memakai kolom judul/tautan, jadwal memakai hari/topik/waktu/durasi, dan dokumentasi memakai tautan foto/caption/tanggal.</p>
+                <div class="bulk-import-actions">
+                  <button id="download-csv-template" type="button" class="secondary-btn">Unduh template CSV</button>
+                  <label for="bulk-import-file" class="file-select-button">Pilih file CSV</label>
+                  <input id="bulk-import-file" type="file" accept=".csv,text/csv">
+                </div>
+                <div id="bulk-import-preview" class="import-preview hidden" aria-live="polite"></div>
+                <button id="apply-bulk-import" type="button" class="primary" disabled>Impor data valid</button>
+              </section>
+
+              <div class="backup-grid">
+                <section class="sub-panel">
+                  <h3>Unduh cadangan data</h3>
+                  <p class="panel-hint">Unduh seluruh struktur menu, materi, jadwal, dan dokumentasi saat ini ke dalam satu file JSON.</p>
+                  <div class="backup-action-box">
+                    <button type="button" class="primary" onclick="exportBackup()">Unduh cadangan (.JSON)</button>
+                  </div>
+                </section>
+
+                <section class="sub-panel">
+                  <h3>Impor data menu</h3>
+                  <p class="panel-hint">Pilih file JSON untuk menggabungkan menu, materi, jadwal, dan dokumentasi. Data yang tidak ada di file tetap dipertahankan.</p>
+                  <label for="import-backup" class="file-drop-area">
+                    <span class="file-drop-title">Pilih File JSON Backup</span>
+                    <span class="file-drop-sub">Klik untuk memilih file .json dari perangkat Anda</span>
+                    <input type="file" id="import-backup" accept="application/json">
+                  </label>
+                  <div id="backup-import-preview" class="import-preview hidden" aria-live="polite"></div>
+                  <button id="apply-backup-import" type="button" class="primary" disabled>Gabungkan backup</button>
+                </section>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="admin-footer">
+      <span>HIMSI LEARNING HUB &middot; ADMIN WORKSPACE</span>
+      <span>Zen Minimalist Motion &middot; Content Administration</span>
+    </footer>
+  </div>
+  <dialog id="content-preview-dialog" class="content-preview-dialog">
+    <div class="preview-dialog-header">
+      <div>
+        <p class="eyebrow">PRATINJAU</p>
+        <h2 id="content-preview-title">Pratinjau konten</h2>
+      </div>
+      <button id="close-preview-dialog" type="button" class="secondary-btn" aria-label="Tutup pratinjau">Tutup</button>
+    </div>
+    <div id="content-preview-body" class="content-preview-body"></div>
+    <p class="field-hint">Pratinjau ini hanya untuk admin. Simpan dan tayangkan menu agar pengunjung dapat melihatnya.</p>
+  </dialog>
+  <script src="/js/config.js" defer></script>
+  <script src="/js/admin.js" defer></script>
+</body>
+</html>

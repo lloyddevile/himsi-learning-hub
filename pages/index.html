@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HIMSI LEARNING HUB</title>
+    <!-- Google Fonts: Cormorant Garamond untuk kesan klasik filosofis & Inter untuk UI minimalis -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="/css/tailwind.generated.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-stone-300 selection:text-stone-900">
+
+    <!-- =========================================================
+         HEADER / NAVBAR ATAS
+         Edit nama brand, tombol menu navigasi, dan kontrol tema di sini
+         ========================================================= -->
+    <header id="main-header" class="ui-chrome w-full max-w-3xl mx-auto px-6 pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-4 zen-reveal is-visible">
+        <!-- Brand / Logo Kiri -->
+        <div class="flex items-center gap-3">
+            <span class="text-2xl font-serif-classic tracking-widest font-semibold select-none">一卦</span>
+            <span class="text-xs uppercase tracking-[0.10em] text-[var(--text-secondary)]">HIMSI LEARNING HUB</span>
+        </div>
+
+        <!-- Menu Navigasi Kanan -->
+        <nav class="flex flex-wrap items-center justify-center gap-5 text-xs tracking-wide">
+            <button id="btn-home" class="nav-link-zen cursor-pointer py-1">Tampilan Awal</button>
+            <button id="btn-open-archive" class="nav-link-zen cursor-pointer py-1">Quick Access</button>
+            <button id="btn-open-about" class="nav-link-zen cursor-pointer py-1">Tentang</button>
+            
+            <span class="text-[var(--border-color)]">|</span>
+
+            <!-- Pengaturan Ukuran Teks (Text Size Control) -->
+            <div class="flex items-center gap-1.5" title="Text Size">
+                <button data-scale="0.9" class="scale-btn px-1.5 py-0.5 rounded text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">A-</button>
+                <button data-scale="1" class="scale-btn px-1.5 py-0.5 rounded text-xs font-medium text-[var(--text-primary)] transition-colors">A</button>
+                <button data-scale="1.15" class="scale-btn px-1.5 py-0.5 rounded text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">A+</button>
+            </div>
+
+            <!-- Theme Toggle (Light / Dark) -->
+            <button id="btn-theme-toggle" class="p-1.5 rounded-full hover:bg-[var(--accent-hover)] transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)]" aria-label="Toggle Theme">
+                <svg id="icon-moon" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                </svg>
+                <svg id="icon-sun" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                </svg>
+            </button>
+        </nav>
+    </header>
+
+    <!-- =========================================================
+         AREA KONTEN UTAMA (HALAMAN AWAL & HASIL)
+         ========================================================= -->
+    <main class="w-full max-w-4xl mx-auto px-6 my-auto py-10 flex flex-col items-center text-center dynamic-text-container">
+        
+        <!-- Tampilan Awal: Edit judul utama & paragraf deskripsi pembuka di sini -->
+        <div id="intro-view" class="ui-chrome zen-reveal is-visible max-w-xl flex flex-col items-center space-y-6">
+            <h1 class="font-serif-classic text-3xl sm:text-4xl font-normal tracking-tight leading-snug">
+                HIMSI LEARNING HUB
+            </h1>
+            <p class="text-[0.95em] text-[var(--text-secondary)] leading-relaxed font-light">
+                HMPS SI Learning Hub merupakan pusat referensi sumber belajar yang membantu mahasiswa Sistem Informasi menemukan berbagai materi pembelajaran di bidang teknologi dan pemrograman. Materi dikurasi dari berbagai platform pembelajaran dan kanal YouTube, baik yang menyediakan akses gratis maupun berbayar, sehingga mahasiswa dapat memilih sumber belajar sesuai kebutuhan dan preferensi masing-masing.
+            </p>
+        </div>
+
+        <!-- Panggung Utama: Kolom Kiri (Lingkaran & Garis) + Kolom Kanan (Judul, Card, Teks) -->
+        <div id="casting-stage" class="casting-stage-grid mt-6">
+            
+            <!-- KOLOM KIRI: Ikon Taijitu, Tombol Cast Awal, Garis-Garis, & Slot Akhir Tombol -->
+            <div id="symbol-column" class="symbol-column">
+                <!-- Ikon Lingkaran Taijitu (Ubah w-20/w-24 untuk mengatur diameter lingkaran) -->
+                <div id="taijitu-stage" class="taijitu-stage mb-6 flex items-center justify-center">
+                    <svg id="taijitu-icon" class="taijitu-spinner w-20 h-20 sm:w-24 sm:h-24" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Rotating Yin Yang Symbol">
+                        <circle cx="50" cy="50" r="47" fill="var(--bg-primary)" />
+                        <path d="M50 3 A 47 47 0 0 1 50 97 A 23.5 23.5 0 0 1 50 50 A 23.5 23.5 0 0 0 50 3 Z" fill="var(--text-primary)" />
+                        <circle cx="50" cy="50" r="47" stroke="var(--text-primary)" stroke-width="2" />
+                    </svg>
+                </div>
+
+                <!-- Tombol Cast Awal -->
+                <div id="intro-cast-wrapper" class="ui-chrome zen-reveal is-visible pt-1 pb-2">
+                    <button id="btn-cast" class="btn-yigua px-8 py-3 rounded-full text-sm tracking-widest uppercase font-normal">
+                        Cast
+                    </button>
+                </div>
+
+                <!-- Wadah Garis Hexagram (min-h-[156px] menjaga posisi lingkaran tidak melompat) -->
+                <div id="hexagram-lines-container" class="hidden w-44 sm:w-52 min-h-[156px] flex flex-col-reverse gap-3.5 py-2" aria-label="Hexagram Symbol">
+                    <!-- Garis diisi otomatis oleh JS sesuai array lines -->
+                </div>
+
+                <!-- Slot Tujuan Akhir Tombol Cast Again & Copy Text -->
+                <div id="buttons-target-slot" class="mt-7 min-h-[44px] flex flex-col items-center justify-center"></div>
+            </div>
+
+            <!-- KOLOM KANAN: Judul Menu, Grid Card, atau Teks Deskripsi -->
+            <div id="hexagram-text-details" class="hidden surface-emerge w-full max-w-md text-center md:text-left space-y-5 pt-4 md:pt-2">
+                <div class="space-y-1">
+                    <span id="hex-number" class="text-xs tracking-[0.25em] uppercase text-[var(--text-secondary)]"></span>
+                    <h2 id="hex-title" class="font-serif-classic text-3xl sm:text-4xl font-normal"></h2>
+                    <p id="hex-chinese" class="font-serif-classic text-xl text-[var(--text-secondary)]"></p>
+                </div>
+
+                <div class="w-12 h-[1px] bg-[var(--border-color)] mx-auto md:mx-0"></div>
+
+                <!-- Wadah Grid Card (Menu Belajar, Sumber Pelajaran, Jadwal) -->
+                <div id="hex-cards-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1"></div>
+
+                <!-- Teks Kutipan & Deskripsi (Untuk menu berbasis teks seperti Dokumentasi) -->
+                <blockquote id="hex-judgment" class="font-serif-classic italic text-[1.15em] leading-relaxed text-[var(--text-primary)]">
+                </blockquote>
+
+                <p id="hex-image" class="text-[0.9em] leading-relaxed text-[var(--text-secondary)] font-light">
+                </p>
+
+                <!-- Tombol Aksi (Cast Again & Copy Text) -->
+                <div id="buttons-initial-slot" class="pt-4 flex flex-col items-center md:items-start">
+                    <div id="action-buttons-dock" class="action-buttons-dock flex flex-wrap items-center justify-center md:justify-start gap-3">
+                        <button id="btn-recast" class="btn-yigua px-5 py-2 rounded-full text-xs tracking-widest uppercase">
+                            Cast Again
+                        </button>
+                        <button id="btn-copy" class="btn-yigua px-4 py-2 rounded-full text-xs tracking-widest uppercase text-[var(--text-secondary)]">
+                            Copy Text
+                        </button>
+                    </div>
+                    <p id="copy-feedback" class="text-xs text-[var(--text-secondary)] opacity-0 transition-opacity duration-300 h-4 mt-2">
+                        Copied to clipboard.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- =========================================================
+         FOOTER BAWAH
+         Edit teks kredit / informasi kaki halaman di sini
+         ========================================================= -->
+    <footer id="main-footer" class="ui-chrome w-full max-w-3xl mx-auto px-6 py-8 text-center text-xs text-[var(--text-secondary)] space-y-2 zen-reveal is-visible">
+        <p class="font-light tracking-wide">
+            Inspired by <span class="text-[var(--text-primary)]">yigua.art</span> · Zen Minimalist Motion
+        </p>
+        <p class="opacity-70 text-[11px]">
+            GPU-Accelerated Transitions · Pure Vanilla JS & CSS
+        </p>
+    </footer>
+
+    <!-- =========================================================
+         POPUP MODAL (QUICK ACCESS & TENTANG)
+         ========================================================= -->
+    <div id="info-modal" class="zen-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-[2px]">
+        <div class="zen-modal-content w-full max-w-lg rounded-2xl p-6 sm:p-8 border border-[var(--border-color)] bg-[var(--bg-primary)] shadow-xl relative max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
+                <h3 id="modal-title" class="font-serif-classic text-2xl font-normal"></h3>
+                <button id="btn-close-modal" class="p-2 rounded-full hover:bg-[var(--accent-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors" aria-label="Close">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="modal-body" class="pt-5 text-sm leading-relaxed text-[var(--text-secondary)] space-y-4">
+                <!-- Konten modal diisi secara dinamis -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT: DATA MENU, CARD, & KONTROL ANIMASI
+         ========================================================= -->
+    <script src="/js/config.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

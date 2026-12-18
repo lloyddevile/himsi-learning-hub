@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: himsi-learning-hub-api
+    runtime: rust
+    plan: free
+    buildCommand: cargo build --release --manifest-path rust-backend/Cargo.toml
+    startCommand: sh scripts/start-render.sh
+    healthCheckPath: /up
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_BASE_PATH
+        value: .
+      - key: DB_CONNECTION
+        value: postgres
+      - key: DATABASE_SSL
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_KEY
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: documentation

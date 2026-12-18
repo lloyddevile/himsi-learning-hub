@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "himsi-leraning-hub",
+  "compatibility_date": "2026-12-18",
+  "build": {
+    "command": "node scripts/build-cloudflare.js"
+  },
+  "assets": {
+    "directory": "./dist/",
+    "html_handling": "auto-trailing-slash"
+  }
+}
